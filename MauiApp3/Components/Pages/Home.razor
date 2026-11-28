@@ -1,0 +1,152 @@
+﻿@page "/"
+@using MauiApp3.Models;
+@using MauiApp3.Services;
+@inject IStudent StudentServ
+
+
+<div class="container" dir="rtl">
+    <h3 class="mb-3">إدارة بيانات ودرجات الطلاب</h3>
+
+
+<div>
+    <h5>إضافة طالب جديد</h5>
+    <div class="row g-2">
+        <div>
+            <label>اسم الطالب</label>
+            <input type="text" @bind="newStd.Name"/>
+
+                <label>القسم</label>
+                <input type="text" @bind="newStd.Department" />
+                <label>الفصل الدراسي</label>
+                <input type="text" @bind="newStd.ClassRoom" />
+                <label>السنة الدراسية</label>
+                <input type="text" @bind="newStd.AcademicYear" />
+                <label>الدرجة</label>
+                <input type="number" @bind="newStd.Grade" />
+        </div>
+    </div>
+    <div>
+        <button @onclick="AddNewStudent">إضافة</button>
+            @if (!string.IsNullOrWhiteSpace(statusMsg))
+            {
+                <div>@statusMsg</div>
+            }
+        </div>
+
+</div>
+    <div class="row mb-4">
+        <div class="col-md-5">
+            <label>اكتب اسم القسم: </label>
+            <input type="text" @bind="selectedDep"/>
+            <div>
+                <button class="btn" @onclick="FilterStd">ترتيب حسب القسم</button>
+                <button class="btn" @onclick="LoadTopPerformers">عرض الأوائل </button>
+                <button @onclick="LoadHighestG">أعلى درجة</button>
+                <button @onclick="LoadAllStudents">عرض الكل</button>
+            </div>
+        </div>
+        @if(displayedStd != null && displayedStd.Any())
+        {
+            <div class="alert alert-info">
+                <span><strong>إجمالي درجات الطلبة المعروضين: </strong> @totalG</span>
+                <span><strong>عدد الطلبة: </strong> @displayedStd.Count</span>
+            </div>
+
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>الرقم الأكاديمي</th>
+                        <th>اسم الطالب</th>
+                        <th>القسم</th>
+                        <th>الفصل الدراسي</th>
+                        <th>السنة الدراسية</th>
+                        <th>الدرجة</th>
+                    </tr>
+
+                </thead>
+                <tbody>
+                    @foreach (var st in displayedStd)
+                    {
+                        <tr>
+                            <td>@st.Id</td>
+                            <td>@st.Name</td>
+                            <td>@st.Department</td>
+                            <td>@st.ClassRoom</td>
+                            <td>@st.AcademicYear</td>
+                            <td class="fw-bold"> @st.Grade</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else if (hasSearched)
+        {
+            <div class="alert alert-warning">لا بيانات تطابق البحث الحالي!</div>
+        }
+    </div>
+
+</div>
+
+
+@code{
+    private Student newStd = new();
+    private string selectedDep = "علوم الحاسوب";
+    private List<Student> displayedStd = new();
+    private double totalG = 0;
+    private bool hasSearched = false;
+    private string statusMsg = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await FilterStd();
+    }
+
+    private async Task AddNewStudent()
+    {
+        if(string.IsNullOrWhiteSpace(newStd.Name) || string.IsNullOrWhiteSpace(newStd.Department))
+        {
+            statusMsg = "يرجى ملء اسم الطالب وقسمه على الأقل";
+            return;
+        }
+        newStd.Name = newStd.Name.Trim();
+        newStd.Department = newStd.Department.Trim();
+        newStd.ClassRoom = newStd.ClassRoom.Trim();
+        newStd.AcademicYear = newStd.AcademicYear.Trim();
+
+        await StudentServ.AddStudent(newStd);
+        statusMsg = $"أُضيف الطالب ({newStd.Name}) بنجاح";
+
+        newStd = new Student();
+        await LoadAllStudents();
+    }
+
+    private async Task LoadAllStudents()
+    {
+        displayedStd = await StudentServ.GetAllStudents();
+        totalG = StudentServ.SumGrade(displayedStd);
+    }
+
+    private async Task FilterStd()
+    {
+        hasSearched = true;
+        if (!string.IsNullOrWhiteSpace(selectedDep))
+        {
+            displayedStd = await StudentServ.GetStudentByDepartment(selectedDep.Trim());
+            totalG = StudentServ.SumGrade(displayedStd);
+        }
+    }
+
+    private async Task LoadTopPerformers()
+    {
+        hasSearched = true;
+        displayedStd = await StudentServ.GetTopPerformers(3);
+        totalG = StudentServ.SumGrade(displayedStd);
+    }
+
+    private async Task LoadHighestG()
+    {
+
+        displayedStd = await StudentServ.getHighestGrade();
+        totalG = StudentServ.SumGrade(displayedStd);
+    }
+}
