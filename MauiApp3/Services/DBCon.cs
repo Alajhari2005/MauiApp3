@@ -10,8 +10,10 @@ namespace MauiApp3.Services
     public class DBCon : DbContext
     {
         public DbSet<Student> students { get; set; }
+        public DbSet<Department> departments { set; get; }
         public DBCon()
         {
+            //Database.EnsureDeleted();
             Database.EnsureCreated();
         }
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)

@@ -11,142 +11,253 @@
 <div>
     <h5>إضافة طالب جديد</h5>
     <div class="row g-2">
-        <div>
+        <div class="col-md-4">
             <label>اسم الطالب</label>
-            <input type="text" @bind="newStd.Name"/>
-
-                <label>القسم</label>
-                <input type="text" @bind="newStd.Department" />
-                <label>الفصل الدراسي</label>
-                <input type="text" @bind="newStd.ClassRoom" />
-                <label>السنة الدراسية</label>
-                <input type="text" @bind="newStd.AcademicYear" />
-                <label>الدرجة</label>
-                <input type="number" @bind="newStd.Grade" />
+            <input type="text" class="form-control" @bind="newStd.Name" />
         </div>
-    </div>
-    <div>
-        <button @onclick="AddNewStudent">إضافة</button>
+        <div class="col-md-4">
+            <label>القسم</label>
+            <button type="button" class="btn btn-link" @onclick="OpenDeptDrawer">أضف قسماً</button>
+            <select class="form-select" @bind="newStd.DepaId" required> 
+                <option value="0" disabled>اختر القسم هنا</option>
+                    @foreach(var dp in departments)
+                    {
+                        <option value="@dp.DepaId">@dp.Name</option>
+                    }
+                </select>
+                </div>
+                <div>
+                    <label>الفصل الدراسي</label>
+                    <input type="text" @bind="newStd.ClassRoom"/>
+                </div>
+                <div>
+                    <label>السنة الدراسية</label>
+                    <input type="text" @bind="newStd.AcademicYear" />
+                </div>
+                <div>
+                    <label>الدرجة</label>
+                    <input type="number" @bind="newStd.Grade"/>
+                </div>
+                </div>
+                <div class="mt-3">
+                    <button class="btn btn-primary" @onclick="AddNewStudent">أضف</button>
             @if (!string.IsNullOrWhiteSpace(statusMsg))
             {
-                <div>@statusMsg</div>
+                <div class="mt-2 alert @(isErr?"alert-danger":"alert-success")">@statusMsg</div>
             }
         </div>
 
-</div>
-    <div class="row mb-4">
-        <div class="col-md-5">
-            <label>اكتب اسم القسم: </label>
-            <input type="text" @bind="selectedDep"/>
-            <div>
+        </div>
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <label>تصفية حسب القسم: </label>
+                <select class="form-select" @bind="selectedDepID">
+                    <option value="0">اختر للتصفية</option>
+                @foreach(var dept in departments)
+                {
+                    <option value="@dept.DepaId">@dept.Name</option>
+                }
+            </select>
+            <div class="d-flex">
                 <button class="btn" @onclick="FilterStd">ترتيب حسب القسم</button>
                 <button class="btn" @onclick="LoadTopPerformers">عرض الأوائل </button>
                 <button @onclick="LoadHighestG">أعلى درجة</button>
                 <button @onclick="LoadAllStudents">عرض الكل</button>
             </div>
+ </div>
+        <div class="col-12">
+                @if(displayedStd!=null && displayedStd.Any())
+                {
+                    <div class="alert alert-info">
+                        <span><strong>إجمالي درجات الطلبة المعروضين: </strong> @totalG</span>
+                        <span><strong>عدد الطلبة: </strong> @displayedStd.Count</span>
+                    </div>
+
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>الرقم الأكاديمي</th>
+                                <th>اسم الطالب</th>
+                                <th>القسم</th>
+                                <th>الفصل الدراسي</th>
+                                <th>السنة الدراسية</th>
+                                <th>الدرجة</th>
+                            </tr>
+
+                        </thead>
+                        <tbody>
+                            @foreach (var st in displayedStd)
+                            {
+                                <tr>
+                                    <td>@st.Id</td>
+                                    <td>@st.Name</td>
+                                    <td>@(st.department?.Name??"غير محدد")</td>
+                                    <td>@st.ClassRoom</td>
+                                    <td>@st.AcademicYear</td>
+                                    <td class="fw-bold"> @st.Grade</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else if (hasSearched)
+                {
+                    <div class="alert alert-warning">لا بيانات تطابق البحث الحالي!</div>
+                }
+                
         </div>
-        @if(displayedStd != null && displayedStd.Any())
-        {
-            <div class="alert alert-info">
-                <span><strong>إجمالي درجات الطلبة المعروضين: </strong> @totalG</span>
-                <span><strong>عدد الطلبة: </strong> @displayedStd.Count</span>
+    </div>
+    @if (showDeptDrawer)
+    {
+        <div style="position:fixed;inset:0; background:rgba(0,0,0,0.45); z-index:1040;" @onclick="CloseDeptDrawer"></div>
+
+        <div class="bg-white" style="position:fixed;top:0;left:0;width:340px; height:100vh;z-index:1050;">
+            <div class="d-flex justify-content-between">
+                <h5 class="m-0">إدارة الأقسام</h5>
+                <button type="button" class="btn-close" @onclick="CloseDeptDrawer"></button>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">اسم القسم</label>
+                <input type="text" class="form-control" placeholder="علوم الحاسوب" @bind="newDept.Name"/>
+            </div>
+            <button type="button" @onclick="SaveDepartment"> حفظ القسم</button>
+            @if (!string.IsNullOrWhiteSpace(deptMsg))
+            {
+                <div class="mt-3 alert @(isDeptErr?"alert-danger":"alert-success") py-2">
+                    @deptMsg
+                </div>
+            }
+            <hr class="my-4" />
+            <h6>الأقسام المتاحة</h6>
+            <ul class="list-group-item">
+                @foreach (var d in departments)
+                {
+                    <li><span>@d.Name</span></li>
+                }
+
+            </ul>
+        </div>
+            }
+       
             </div>
 
-            <table class="table table-bordered">
-                <thead>
-                    <tr>
-                        <th>الرقم الأكاديمي</th>
-                        <th>اسم الطالب</th>
-                        <th>القسم</th>
-                        <th>الفصل الدراسي</th>
-                        <th>السنة الدراسية</th>
-                        <th>الدرجة</th>
-                    </tr>
+        @code{
+        private Student newStd = new();
+        private List<Department> departments = new();
+        private int selectedDepID = 0;
 
-                </thead>
-                <tbody>
-                    @foreach (var st in displayedStd)
-                    {
-                        <tr>
-                            <td>@st.Id</td>
-                            <td>@st.Name</td>
-                            <td>@st.Department</td>
-                            <td>@st.ClassRoom</td>
-                            <td>@st.AcademicYear</td>
-                            <td class="fw-bold"> @st.Grade</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        }
-        else if (hasSearched)
+        private List<Student> displayedStd = new();
+        private double totalG = 0;
+        private bool hasSearched = false;
+        private string statusMsg = string.Empty;
+        private bool isErr=false;
+
+        private bool showDeptDrawer = false;
+        private Department newDept = new();
+        private bool isDeptErr = false;
+        private string deptMsg = string.Empty;
+
+        protected override async Task OnInitializedAsync()
+
         {
-            <div class="alert alert-warning">لا بيانات تطابق البحث الحالي!</div>
+            departments = await StudentServ.GetDepartmentsAsync();
+            if (departments.Any())
+            {
+                selectedDepID = departments.First().DepaId;
+                await FilterStd();
+            }
+            else
+            {
+                await LoadAllStudents();
+            }
         }
-    </div>
 
-</div>
-
-
-@code{
-    private Student newStd = new();
-    private string selectedDep = "علوم الحاسوب";
-    private List<Student> displayedStd = new();
-    private double totalG = 0;
-    private bool hasSearched = false;
-    private string statusMsg = string.Empty;
-
-    protected override async Task OnInitializedAsync()
-    {
-        await FilterStd();
-    }
-
-    private async Task AddNewStudent()
-    {
-        if(string.IsNullOrWhiteSpace(newStd.Name) || string.IsNullOrWhiteSpace(newStd.Department))
+        private void OpenDeptDrawer()
         {
-            statusMsg = "يرجى ملء اسم الطالب وقسمه على الأقل";
-            return;
+            newDept = new Department();
+            deptMsg = string.Empty;
+            isDeptErr=false;
+            showDeptDrawer = true;
         }
-        newStd.Name = newStd.Name.Trim();
-        newStd.Department = newStd.Department.Trim();
-        newStd.ClassRoom = newStd.ClassRoom.Trim();
-        newStd.AcademicYear = newStd.AcademicYear.Trim();
 
-        await StudentServ.AddStudent(newStd);
-        statusMsg = $"أُضيف الطالب ({newStd.Name}) بنجاح";
-
-        newStd = new Student();
-        await LoadAllStudents();
-    }
-
-    private async Task LoadAllStudents()
-    {
-        displayedStd = await StudentServ.GetAllStudents();
-        totalG = StudentServ.SumGrade(displayedStd);
-    }
-
-    private async Task FilterStd()
-    {
-        hasSearched = true;
-        if (!string.IsNullOrWhiteSpace(selectedDep))
+        private void CloseDeptDrawer()
         {
-            displayedStd = await StudentServ.GetStudentByDepartment(selectedDep.Trim());
+            showDeptDrawer = false;
+        }
+
+        private async Task SaveDepartment()
+        {
+            if (string.IsNullOrWhiteSpace(newDept.Name)){
+                isDeptErr = true;
+                deptMsg = "يرجى إدخال القسم أولا";
+                return;
+            }
+            bool added = await StudentServ.AddDepartmentAsync(newDept);
+            if (!added)
+            {
+                isDeptErr = true;
+                deptMsg = "هذا القسم موجود";
+                return;
+            }
+            departments = await StudentServ.GetDepartmentsAsync();
+            newStd.DepaId = newDept.DepaId;
+
+            isDeptErr = false;
+            deptMsg = $"أُضيف القسم {newDept.Name} بنجاح.";
+            newDept = new Department();
+        }
+
+        private async Task AddNewStudent()
+        {
+            if(string.IsNullOrWhiteSpace(newStd.Name) || newStd.DepaId<=0)
+            {
+                isErr = true;
+                statusMsg = "يرجى ملء اسم الطالب وقسمه على الأقل";
+                return;
+            }
+            newStd.Name = newStd.Name.Trim();
+            //newStd.Department = newStd.Department.Trim();
+            newStd.ClassRoom = newStd.ClassRoom?.Trim()??string.Empty;
+            newStd.department = null;
+            newStd.AcademicYear = newStd.AcademicYear?.Trim()??string.Empty;
+
+            await StudentServ.AddStudent(newStd);
+
+            isErr = false;
+            statusMsg = $"أُضيف الطالب ({newStd.Name}) بنجاح";
+
+            newStd = new Student();
+            await LoadAllStudents();
+        }
+
+        private async Task LoadAllStudents()
+        {
+            hasSearched = true;
+            displayedStd = await StudentServ.GetAllStudents();
+            totalG = StudentServ.SumGrade(displayedStd);
+        }
+
+        private async Task FilterStd()
+        {
+            hasSearched = true;
+            if (selectedDepID>0)
+            {
+                displayedStd = await StudentServ.GetStudentByDepartment(selectedDepID);
+                totalG = StudentServ.SumGrade(displayedStd);
+            }
+        }
+
+        private async Task LoadTopPerformers()
+        {
+            hasSearched = true;
+            displayedStd = await StudentServ.GetTopPerformers(3);
+            totalG = StudentServ.SumGrade(displayedStd);
+        }
+
+        private async Task LoadHighestG()
+        {
+            hasSearched = true;
+            displayedStd = await StudentServ.getHighestGrade();
             totalG = StudentServ.SumGrade(displayedStd);
         }
     }
-
-    private async Task LoadTopPerformers()
-    {
-        hasSearched = true;
-        displayedStd = await StudentServ.GetTopPerformers(3);
-        totalG = StudentServ.SumGrade(displayedStd);
-    }
-
-    private async Task LoadHighestG()
-    {
-
-        displayedStd = await StudentServ.getHighestGrade();
-        totalG = StudentServ.SumGrade(displayedStd);
-    }
-}

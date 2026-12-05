@@ -23,20 +23,21 @@ namespace MauiApp3.Services
 
         public async Task<List<Student>> GetAllStudents()
         {
-            return await _con.students
+            return await _con.students.Include(s=>s.department)
                 .AsNoTracking()
                 .ToListAsync();
         }
 
-        public async Task<List<Student>> GetStudentByDepartment(string dep)
+        public async Task<List<Student>> GetStudentByDepartment(int depId)
         {
-            return await _con.students.AsNoTracking()
-                .Where(s => s.Department == dep).
+            return await _con.students.Include(s=> s.department).
+                AsNoTracking()
+                .Where(s => s.DepaId == depId).
                 OrderByDescending(s=>s.Grade).ToListAsync();
         }
         public async Task<List<Student>> GetTopPerformers(int count = 3)
         {
-            return await _con.students.AsNoTracking()
+            return await _con.students.Include(s=>s.department).AsNoTracking()
                 .OrderByDescending(s => s.Grade).Take(count).ToListAsync();
         }
        public async Task<List<Student>> getHighestGrade()
@@ -46,7 +47,7 @@ namespace MauiApp3.Services
 
             double maxG = await _con.students.AsNoTracking()
                 .MaxAsync(s => s.Grade);
-            return await _con.students.AsNoTracking()
+            return await _con.students.Include(a=>a.department).AsNoTracking()
                 .Where(s => s.Grade == maxG).ToListAsync();
         }
         public double SumGrade(List<Student> std)
@@ -56,6 +57,23 @@ namespace MauiApp3.Services
             return std.Sum(s => s.Grade);
         }
 
-       
+       public async Task<List<Department>> GetDepartmentsAsync()
+        {
+            return await _con.departments.AsNoTracking()
+                .OrderBy(d => d.Name).ToListAsync();
+        }
+
+        public async Task<bool> AddDepartmentAsync(Department dept)
+        {
+            string cleanName = dept.Name.Trim();
+            bool exists = await _con.departments.AnyAsync(d => d.Name == cleanName);
+            if (exists)
+                return false;
+
+            dept.Name = cleanName;
+            await _con.departments.AddAsync(dept);
+            await _con.SaveChangesAsync();
+            return true;
+        }
     }
 }
